@@ -12,7 +12,8 @@ whose NCBI lineage contains the clade. MOOP IDs only: nothing outside MOOP is ad
 
 One gene set per organism, chosen in this order:
   1. geneset_choices.tsv in this folder ("Organism<TAB>gene_set"), for organisms you decide by hand;
-     several lines for one organism make each gene set its own member (<Organism>_<gene_set>)
+     several lines for one organism make each gene set its own member (<Organism>_<gene_set>);
+     "<assembly folder>/<gene_set>" picks one when the same gene set name is on several assemblies
   2. the organism's RosettaStone reference (REFERENCE_GENESETS in RS_CONFS/*_moop.conf), if it names one
   3. the organism's only gene set in MOOP
 Anything else (several gene sets, no choice) stops the script and lists the options.
@@ -163,7 +164,7 @@ class NeedChoice(Exception):
 
 def choose_geneset(org, sets, choices, refs):
     if org in choices:
-        bad = [gs for gs in choices[org] if gs not in sets]
+        bad = [gs for gs in choices[org] if bare(gs) not in sets]
         if bad:
             raise NeedChoice(f"geneset_choices.tsv says {', '.join(bad)}, but MOOP has {', '.join(sets)}")
         return [(gs, "geneset_choices.tsv") for gs in choices[org]]
@@ -178,7 +179,13 @@ def choose_geneset(org, sets, choices, refs):
     raise NeedChoice(f"several gene sets: {', '.join(sets)}")
 
 
+def bare(gs):
+    """gene set name without an "<assembly folder>/" in front"""
+    return gs.split("/")[-1]
+
+
 def gene_of_proteins(db, geneset):
+    geneset = bare(geneset)
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     rows = con.execute(
         "SELECT f.feature_id, f.parent_feature_id, f.feature_type, f.feature_uniquename "
@@ -246,7 +253,8 @@ def write_fasta(path, best):
 
 
 def moop_fasta(org, gs):
-    fastas = glob.glob(os.path.join(MOOP_DATA, org, "*", gs, "protein.aa.fa"))
+    asm, _, name = gs.rpartition("/")
+    fastas = glob.glob(os.path.join(MOOP_DATA, org, asm or "*", name, "protein.aa.fa"))
     if len(fastas) != 1:
         die(f"{org}/{gs}: expected one protein.aa.fa, found {len(fastas)}")
     return fastas[0]
@@ -392,7 +400,7 @@ def main():
             # several gene sets of one organism (e.g. two unnamed species under one genus folder):
             # each is its own member, named <Organism>_<gene_set>
             name = org if len(picked) == 1 else f"{org}_{re.sub(r'[^A-Za-z0-9_-]', '_', gs)}"
-            members.append((name, org, db, taxid, gs, why, [x for x in sets if x not in dict(picked)]))
+            members.append((name, org, db, taxid, gs, why, [x for x in sets if x not in {bare(p) for p, _ in picked}]))
     for s in skipped:
         print(f"  skipped {s}")
     if undecided:
@@ -441,7 +449,7 @@ def main():
             for gene in sorted(best):
                 pid, seq = best[gene]
                 gp.write(f"{name}\t{gene}\t{pid}\t{len(seq)}\n")
-            mt.write(f"{name}\t{org}\t{taxid}\t{gs}\t{why}\t{len(best)}\t{len(seqs)}\t{orphans}\t"
+            mt.write(f"{name}\t{org}\t{taxid}\t{bare(gs)}\t{why}\t{len(best)}\t{len(seqs)}\t{orphans}\t"
                      f"{fasta}\t{md5sum(fasta)}\n")
             print(f"  wrote {name}.fa: {len(best)} genes (from {len(seqs)} proteins"
                   + (f", {orphans} without a MOOP gene" if orphans else "") + ")")
