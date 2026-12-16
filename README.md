@@ -41,6 +41,37 @@ or a taxon ID. Add `--display-label "Planarians (Tricladida)"` for the name show
 If a run stops after its searches (e.g. in its last steps), `RESUME=1 sbatch .../run_orthofinder.sbatch`
 redoes only the gene trees and final files from the orthogroups it found.
 
+## Why DIAMOND runs as well
+
+OrthoFinder decides which genes belong together. It runs its own DIAMOND all-vs-all search, builds gene trees,
+and calls orthologs from the trees. But OrthoFinder 3 keeps none of its search results. So for a pair of genes it
+calls orthologs, it cannot say how well the two proteins actually align.
+
+`run_clade_diamond.sh` searches again and keeps the results (`diamond/`): every member's proteins against every
+other member's, in both directions. `build_clade_homologs.py` then puts the sequence evidence on each ortholog pair
+in `homologs.sqlite` (format `clade_homologs/2`): the E-value, bitscore, percent identity, how much of each protein
+the alignment covers, and a support label:
+
+| Support | Meaning |
+|---|---|
+| `reciprocal_best` | passes the rule, and each protein is the other's best hit in that species |
+| `co_ortholog` | passes the rule, but is not reciprocal best (e.g. one side duplicated) |
+| `weak` | there is a hit, but it fails the rule |
+| `no_hit` | no DIAMOND hit either way |
+
+The rule: E-value <= 1e-5, and the alignment covers at least 50% of **both** proteins. Identity is reported, never
+used as a cutoff (distant clade members can be true orthologs at low identity).
+
+Why it matters: a tree can put two genes in one group even when they barely align, for example a fast-evolving
+gene, a fragment, or a mis-predicted gene model. Those pairs stay in the group (that is OrthoFinder's call), but
+their label shows it, so a reader can judge each pair rather than trust every link equally.
+
+Search settings: `diamond blastp --sensitive`, E-value <= 1e-5 (`DIAMOND_EVALUE`), up to 25 targets per query; outgroups
+are not searched. It runs in `/scratch`, and searches already done are skipped. `run_orthofinder.sh` runs it
+after OrthoFinder; on its own, `run_clade_diamond.sh <run folder>`. To build without it, `build_clade_homologs.py --diamond none` writes the
+older format `clade_homologs/1`, which has the groups but no evidence. The results are kept with the run, and
+copied to the archive, so a clade's `homologs.sqlite` can be rebuilt without searching again.
+
 ## Outgroups
 
 An outgroup is a species just outside the clade. It goes into the OrthoFinder run, and into the species tree,
