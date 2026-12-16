@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use moop-orthofinder, please cite it using the metadata below."
+type: software
+title: "moop-orthofinder: OrthoFinder clade runs for MOOP"
+abstract: >-
+  Runs OrthoFinder on every MOOP organism in one clade and builds the homolog
+  groups behind the gene page's homologs panel, with DIAMOND evidence for
+  each gene pair. Part of MOOP, the Multi-Organism Omics Platform.
+authors:
+  - given-names: "Sofia M. C."
+    family-names: Robb
+    orcid: "https://orcid.org/0000-0002-3528-5267"
+    affiliation: "Stowers Institute for Medical Research"
+repository-code: "https://github.com/MOOPGDB/moop-orthofinder"
+license: MIT
+keywords:
+  - orthology
+  - OrthoFinder
+  - comparative genomics
+  - MOOP
