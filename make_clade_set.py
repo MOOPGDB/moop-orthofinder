@@ -46,11 +46,23 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def read_conf():
-    """orthofinder.conf (bash) next to this script, or $ORTHOFINDER_CONF: let bash read it"""
-    path = os.environ.get("ORTHOFINDER_CONF") or os.path.join(HERE, "orthofinder.conf")
+def find_conf(path, name="orthofinder.conf"):
+    """The settings file: -c/--conf FILE, else ./orthofinder.conf in the folder you run from
+    (the same rules as lib/conf.sh in every MOOP tool repo)."""
+    if path is None:
+        path = os.path.join(os.getcwd(), name)
+        if not os.access(path, os.R_OK):
+            sys.exit(f"ERROR: no settings file: give -c FILE, or run from the folder that has {name} "
+                     f"(template: {os.path.join(HERE, name)}.example)")
     if not os.access(path, os.R_OK):
-        sys.exit(f"ERROR: no settings file {path} (copy orthofinder.conf.example to orthofinder.conf)")
+        sys.exit(f"ERROR: cannot read settings file {path}")
+    path = os.path.abspath(path)
+    print(f"config: {path}", file=sys.stderr)
+    return path
+
+
+def read_conf(path):
+    """orthofinder.conf is bash: let bash read it"""
     keys = ["OF_ROOT", "MOOP_DATA", "RS_CONFS"]
     script = 'source "$1" >/dev/null || exit 1; shift; for k in "$@"; do printf "%s\\t%s\\n" "$k" "${!k}"; done'
     out = subprocess.run(["bash", "-c", script, "read_conf", path] + keys,
@@ -62,12 +74,19 @@ def read_conf():
     return conf
 
 
-CONF = read_conf()
-ROOT = CONF["OF_ROOT"]                      # run folders, taxonomy/, geneset_choices.tsv
-TAXDIR = os.path.join(ROOT, "taxonomy")
-MOOP_DATA = CONF["MOOP_DATA"]
-RS_CONFS = CONF["RS_CONFS"]
-CHOICES = os.path.join(ROOT, "geneset_choices.tsv")
+CONF_PATH = None
+ROOT = TAXDIR = MOOP_DATA = RS_CONFS = CHOICES = None
+
+
+def load_settings(path):
+    global CONF_PATH, ROOT, TAXDIR, MOOP_DATA, RS_CONFS, CHOICES
+    CONF_PATH = find_conf(path)
+    conf = read_conf(CONF_PATH)
+    ROOT = conf["OF_ROOT"]                      # run folders, taxonomy/, geneset_choices.tsv
+    TAXDIR = os.path.join(ROOT, "taxonomy")
+    MOOP_DATA = conf["MOOP_DATA"]
+    RS_CONFS = conf["RS_CONFS"]
+    CHOICES = os.path.join(ROOT, "geneset_choices.tsv")
 
 
 def die(msg):
@@ -343,7 +362,8 @@ def species_tree(members, parent):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("clade", help="NCBI scientific name (e.g. Actinopterygii, Chiroptera) or taxon ID")
-    ap.add_argument("--label", help="run folder name under orthofinder_v2 (required unless --list)")
+    ap.add_argument("-c", "--conf", help="settings file (default: ./orthofinder.conf)")
+    ap.add_argument("--label", help="run folder name under OF_ROOT (required unless --list)")
     ap.add_argument("--list", action="store_true", help="show the members and gene sets; write nothing")
     ap.add_argument("--exclude", nargs="*", default=[], help="organism folders to leave out")
     ap.add_argument("--outgroup", action="append", default=[], metavar="ORGANISM or Genus_species=FASTA",
@@ -356,6 +376,7 @@ def main():
     ap.add_argument("--sbatch-only", action="store_true",
                     help="only rewrite <label>/run_orthofinder.sbatch of an existing run folder")
     args = ap.parse_args()
+    load_settings(args.conf)
     if not args.list and not args.label:
         die("--label is required (or use --list)")
     if args.label and not re.fullmatch(r"[A-Za-z0-9_.-]+", args.label):
@@ -495,9 +516,10 @@ def write_sbatch(out, args, what):
 #SBATCH --time={args.time}
 #SBATCH --output={out}/orthofinder_%j.log
 ## OrthoFinder for {what}; see members.tsv. Made by {os.path.abspath(__file__)}.
+## Settings: {CONF_PATH}
 ## Runs in /scratch and copies the result to results/Results_<date>_<job>/ (see {runner}).
 ## To reuse an earlier run's DIAMOND results:  RESUME=1 sbatch {out}/run_orthofinder.sbatch
-bash {runner} {out}
+bash {runner} -c {CONF_PATH} {out}
 """)
 
 

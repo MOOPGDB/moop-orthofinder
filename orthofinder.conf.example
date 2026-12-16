@@ -1,5 +1,5 @@
-# OrthoFinder clade-run settings (bash syntax). Copy to orthofinder.conf next to the scripts (git-ignored)
-# and edit, or point ORTHOFINDER_CONF at another file. Read by make_clade_set.py and run_orthofinder.sh.
+# OrthoFinder clade-run settings (bash syntax). Copy to orthofinder.conf in your working folder (not this
+# repository) and edit. Every script takes -c FILE / --conf FILE, else reads ./orthofinder.conf.
 
 # Run folders (<clade>/), taxonomy/ (fetch_taxonomy.sh) and geneset_choices.tsv
 OF_ROOT=/path/to/orthofinder_v2
@@ -8,3 +8,6 @@ MOOP_DATA=/path/to/build_and_load_db/v2/data
 # RosettaStone configs (*_moop.conf): an organism's reference gene set is the one used in clade runs
 RS_CONFS=/path/to/rosettastone
 ORTHOFINDER_MODULE=orthofinder/3.1.2
+# DIAMOND evidence searches (run_clade_diamond.sh); defaults shown
+DIAMOND_MODULE=diamond/2.1.13
+DIAMOND_EVALUE=1e-5

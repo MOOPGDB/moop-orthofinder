@@ -1,0 +1,22 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: for f in *.sh lib/*.sh tests/*.sh; do bash -n "$f"; done
+      - name: Python syntax
+        run: python3 -m py_compile *.py
+      - name: Settings lookup (lib/conf.sh)
+        run: bash tests/conf_test.sh
+      - name: Scripts find their settings the same way
+        run: |
+          set -e
+          ! ./fetch_taxonomy.sh 2>err.txt; grep -q 'no settings file' err.txt
+          ! ./run_orthofinder.sh x 2>err.txt; grep -q 'no settings file' err.txt
+          ! ./run_clade_diamond.sh x 2>err.txt; grep -q 'no settings file' err.txt
+          ! python3 make_clade_set.py Tricladida --list 2>err.txt; grep -q 'no settings file' err.txt

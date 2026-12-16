@@ -1,1 +1,4 @@
-orthofinder.conf
+# Code only: settings files live in your working folder.
+*.conf
+!*.conf.example
+__pycache__/

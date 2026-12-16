@@ -1,16 +1,38 @@
-# OrthoFinder clade runs
+# moop-orthofinder
+
+OrthoFinder clade runs for MOOP.
 
 Links the genes of every MOOP organism in one clade (planarians, bats, ray-finned fish, ...) into
 homolog groups, for the gene page's "Homologs in <clade>" panel. MOOP IDs only: proteins come from
 MOOP's build folder, one per gene (the longest), with MOOP gene IDs as FASTA headers.
 
+This is part of MOOP. It reads MOOP's build folder; it is not useful on its own.
+
+## Where this fits in MOOP
+
+<!-- The same table is in every MOOP tool repo; keep them in step. -->
+moop-pipeline builds each gene set (`organism.sqlite` and its files) and ships it to the site with copy2moop.
+
+| Repo | Needs moop-pipeline results | moop-pipeline uses its results | Run it |
+|---|---|---|---|
+| moop-oma | — | ✓ names (human orthologs) and GO terms | before the gene set is built |
+| moop-rosettastone | ✓ gene sets, names, organism.sqlite (MOOP mode) | ✓ crosswalk.sqlite, shipped by copy2moop | after all of an organism's gene sets are built |
+| **moop-orthofinder** (this repo) | **✓ organism.sqlite and protein.aa.fa of the clade's gene sets** | **✓ homologs.sqlite per clade, shipped by copy2moop** | **after the clade's gene sets are built** |
+| moop-expression | ✓ the built gene set | ✓ expression bundles, shipped by copy2moop | after the gene set is built |
+| moop-orgdb | ✓ features.tsv and the GO files | — (not shipped) | after the gene set is built |
+
+✓ = yes, — = no. moop-oma also calls moop-pipeline's `find_reference_genome.pl` (`MOOP_PIPELINE` in `oma.conf`).
+
 ## Use
 
+From your working folder (the one with `orthofinder.conf`; or give `-c FILE` to any script):
+
 ```bash
-make_clade_set.py <clade> --list                       # who is in it, and which gene set each uses
-make_clade_set.py <clade> --label <name>               # write $OF_ROOT/<name>/ and its run_orthofinder.sbatch
+OF=/path/to/moop-orthofinder
+$OF/make_clade_set.py <clade> --list                   # who is in it, and which gene set each uses
+$OF/make_clade_set.py <clade> --label <name>           # write $OF_ROOT/<name>/ and its run_orthofinder.sbatch
 sbatch $OF_ROOT/<name>/run_orthofinder.sbatch          # OrthoFinder, then MOOP's homologs.sqlite
-copy2moop_v2.sh --clades                               # ship it (or --all)
+copy2moop_v2.sh --clades                               # ship it (moop-pipeline; or --all)
 ```
 
 `<clade>` is an NCBI scientific name (`Actinopterygii`, `Chiroptera`, `Tricladida`, `Hexacorallia`)
@@ -29,7 +51,7 @@ file (meta `outgroups` names it; the clade's node becomes N0).
 ```bash
 make_clade_set.py Hexacorallia --label hexacorallia --outgroup Turritopsis_dohrnii            # a MOOP organism
 make_clade_set.py Teleostei --label ray_finned_fish \
-    --outgroup Lepisosteus_oculatus=<OMA_v2>/OMA_TEMPLATE_RUNS/<template>/OMA.2.7.0/DB/LEPOC.fa  # any protein FASTA
+    --outgroup Lepisosteus_oculatus=/path/to/LEPOC.fa                                          # any protein FASTA
 ```
 
 When to add one:
@@ -49,8 +71,11 @@ How to pick one:
 
 ## Settings
 
-`orthofinder.conf` next to the scripts (not in git; copy `orthofinder.conf.example`), or the file
-named by `$ORTHOFINDER_CONF`:
+Every script finds its settings the same way (as in every MOOP tool repo, `lib/conf.sh`): `-c FILE` or
+`--conf FILE`, else `./orthofinder.conf` in the folder you run from. The path used is printed as
+`config: <path>`. Start from `orthofinder.conf.example`; keep the file in your working folder, not here.
+`make_clade_set.py` writes the settings path into each `run_orthofinder.sbatch` (`-c`), so the job finds
+it wherever it runs.
 
 | Key | What |
 |---|---|
@@ -58,6 +83,7 @@ named by `$ORTHOFINDER_CONF`:
 | `MOOP_DATA` | MOOP's build folder: the organisms, and `.clades/<clade>/homologs.sqlite` |
 | `RS_CONFS` | the RosettaStone `*_moop.conf` files |
 | `ORTHOFINDER_MODULE` | e.g. `orthofinder/3.1.2` |
+| `DIAMOND_MODULE`, `DIAMOND_EVALUE` | DIAMOND evidence searches (optional; `diamond/2.1.13`, `1e-5`) |
 
 `fetch_taxonomy.sh` downloads the NCBI taxonomy into `$OF_ROOT/taxonomy/`; rerun it now and then.
 
@@ -87,11 +113,11 @@ Anything else stops `make_clade_set.py`, which lists every organism that needs a
 | `run_orthofinder.sbatch` | runs `run_orthofinder.sh` |
 | `results/Results_<date>_<job>/` | OrthoFinder's tables; the one-file-per-orthogroup folders are in `per_group_files.tar.gz` |
 
-`run_orthofinder.sh` works in `/scratch` (on `/n/sci`, OrthoFinder's last copy step can fail with
+`run_orthofinder.sh` works in `/scratch` (on a network file system, OrthoFinder's last copy step can fail with
 `[Errno 524]` and stop before its statistics are written, while still printing "finished"), checks the
 run really completed, packs the per-orthogroup folders, copies the result back, and builds
-`$MOOP_DATA/.clades/<clade>/homologs.sqlite` with `../build_and_load_db/scripts/build_clade_homologs.py`
-(format: `docs/CLADE_HOMOLOGS_FORMAT.md`).
+`$MOOP_DATA/.clades/<clade>/homologs.sqlite` with `build_clade_homologs.py`
+(format: `docs/CLADE_HOMOLOGS_FORMAT.md` in the MOOP website repository).
 
 ## OrthoFinder 3 notes
 

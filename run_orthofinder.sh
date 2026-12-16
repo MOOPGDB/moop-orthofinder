@@ -1,29 +1,31 @@
 #!/usr/bin/bash
 # Run OrthoFinder for one run folder made by make_clade_set.py (called by its run_orthofinder.sbatch).
 #
-#   run_orthofinder.sh <run folder>             # full run: DIAMOND all-vs-all, groups, trees
-#   RESUME=1 run_orthofinder.sh <run folder>    # reuse the DIAMOND results of the newest earlier run
+#   run_orthofinder.sh [-c orthofinder.conf] <run folder>            # full run: DIAMOND all-vs-all, groups, trees
+#   RESUME=1 run_orthofinder.sh [-c orthofinder.conf] <run folder>   # reuse the orthogroups of the newest earlier run
+# Settings: -c/--conf FILE, else ./orthofinder.conf (lib/conf.sh, the same in every MOOP tool repo).
 #
-# Works in /scratch, not in the run folder: on /n/sci OrthoFinder's last copy step can fail
-# ([Errno 524] listing extended attributes; seen 2026-11-12 on cerebro102), which stops it before
+# Works in /scratch, not in the run folder: on a network file system OrthoFinder's last copy step can fail
+# ([Errno 524] listing extended attributes; seen 2026-11-12), which stops it before
 # the statistics and other final files are written while it still reports "finished".
 # Afterwards it checks the run really completed (statistics written, no Python traceback), packs
 # the folders that hold one file per orthogroup (alignments, sequences, the working directory) into
 # per_group_files.tar.gz, copies the result to <run folder>/results/Results_<date>_<job>, and builds
-# MOOP's file from it: build_and_load_db/v2/data/.clades/<clade>/homologs.sqlite (copy2moop ships it).
+# MOOP's file from it: $MOOP_DATA/.clades/<clade>/homologs.sqlite (copy2moop ships it).
 # The scratch folder is removed on success and kept on failure.
 set -euo pipefail
-OUT=$(cd "${1:?usage: run_orthofinder.sh <run folder>}" && pwd)
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck disable=SC1091
+source "$HERE/lib/conf.sh"
+find_conf orthofinder.conf "$@"; set -- "${ARGS[@]}"     # sets CONF
+OUT=$(cd "${1:?usage: run_orthofinder.sh [-c orthofinder.conf] <run folder>}" && pwd)
 CPUS=${SLURM_CPUS_PER_TASK:-${CPUS:-4}}
 JOB=${SLURM_JOB_ID:-$$}
 WORK=/scratch/$USER/orthofinder_v2/$(basename "$OUT")_$JOB
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ORTHOFINDER_CONF=${ORTHOFINDER_CONF:-$HERE/orthofinder.conf}
-[ -r "$ORTHOFINDER_CONF" ] || { echo "ERROR: no settings file $ORTHOFINDER_CONF (copy orthofinder.conf.example)" >&2; exit 1; }
 # shellcheck disable=SC1090
-source "$ORTHOFINDER_CONF"            # OF_ROOT, MOOP_DATA, ORTHOFINDER_MODULE
+source "$CONF"            # OF_ROOT, MOOP_DATA, ORTHOFINDER_MODULE
 MODULE=${ORTHOFINDER_MODULE:-orthofinder/3.1.2}
-BUILDER=$HERE/../build_and_load_db/scripts/build_clade_homologs.py
+BUILDER=$HERE/build_clade_homologs.py
 TAXDIR=$OF_ROOT/taxonomy
 log() { echo "[$(date '+%F %T')] $*"; }
 [ -r "$BUILDER" ] || { echo "ERROR: clade builder not found: $BUILDER"; exit 1; }
@@ -91,7 +93,7 @@ rm -rf "$WORK"
 # Sequence evidence for each ortholog pair (OrthoFinder 3 keeps no search results): DIAMOND both ways
 # between every two members, kept in <run>/diamond/. Searches already there are skipped.
 log "DIAMOND evidence -> $OUT/diamond"
-bash "$HERE/run_clade_diamond.sh" "$OUT"
+bash "$HERE/run_clade_diamond.sh" -c "$CONF" "$OUT"
 
 # The file MOOP reads: data/.clades/<clade>/homologs.sqlite in the MOOP build folder, which copy2moop ships
 CLADE=$(basename "$OUT")

@@ -3,7 +3,8 @@
 # build_clade_homologs.py reads the results to put the sequence evidence on each ortholog pair
 # (E-value, bitscore, coverage of both proteins, support label). OrthoFinder 3 keeps no search results.
 #
-#   run_clade_diamond.sh <run folder>        # e.g. orthofinder_v2/planarians (uses its input/*.fa)
+#   run_clade_diamond.sh [-c orthofinder.conf] <run folder>     # e.g. <OF_ROOT>/planarians (uses its input/*.fa)
+# Settings: -c/--conf FILE, else ./orthofinder.conf; optional keys DIAMOND_MODULE, DIAMOND_EVALUE.
 #
 # Writes <run folder>/diamond/<A>__<B>.tsv.gz (A = query member, B = database member), columns:
 #   qseqid sseqid evalue bitscore qstart qend sstart send qlen slen pident
@@ -11,7 +12,13 @@
 # Searches already done are skipped, so a rerun after a failure or a new member only does what is missing.
 # Works in /scratch and copies each finished file back.
 set -euo pipefail
-RUN=$(cd "${1:?usage: run_clade_diamond.sh <run folder>}" && pwd)
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck disable=SC1091
+source "$HERE/lib/conf.sh"
+find_conf orthofinder.conf "$@"; set -- "${ARGS[@]}"
+# shellcheck disable=SC1090
+source "$CONF"
+RUN=$(cd "${1:?usage: run_clade_diamond.sh [-c orthofinder.conf] <run folder>}" && pwd)
 CPUS=${SLURM_CPUS_PER_TASK:-${CPUS:-4}}
 JOB=${SLURM_JOB_ID:-$$}
 MODULE=${DIAMOND_MODULE:-diamond/2.1.13}
