@@ -19,4 +19,5 @@ jobs:
           ! ./fetch_taxonomy.sh 2>err.txt; grep -q 'no settings file' err.txt
           ! ./run_orthofinder.sh x 2>err.txt; grep -q 'no settings file' err.txt
           ! ./run_clade_diamond.sh x 2>err.txt; grep -q 'no settings file' err.txt
+          ! ./archive_clade_runs.sh --all 2>err.txt; grep -q 'no settings file' err.txt
           ! python3 make_clade_set.py Tricladida --list 2>err.txt; grep -q 'no settings file' err.txt

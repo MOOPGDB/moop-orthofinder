@@ -11,3 +11,7 @@ ORTHOFINDER_MODULE=orthofinder/3.1.2
 # DIAMOND evidence searches (run_clade_diamond.sh); defaults shown
 DIAMOND_MODULE=diamond/2.1.13
 DIAMOND_EVALUE=1e-5
+# Final location of finished clade runs (archive_clade_runs.sh): <clade>/
+OF_ARCHIVE=/path/to/moop/annotations/orthofinder
+# Slurm job name for submit_archive_clade_runs.sh (default of_archive_<user>)
+#OF_ARCHIVE_JOB_NAME=of_archive_me

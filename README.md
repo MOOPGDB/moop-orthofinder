@@ -84,6 +84,7 @@ it wherever it runs.
 | `RS_CONFS` | the RosettaStone `*_moop.conf` files |
 | `ORTHOFINDER_MODULE` | e.g. `orthofinder/3.1.2` |
 | `DIAMOND_MODULE`, `DIAMOND_EVALUE` | DIAMOND evidence searches (optional; `diamond/2.1.13`, `1e-5`) |
+| `OF_ARCHIVE`, `OF_ARCHIVE_JOB_NAME` | final location of finished clade runs (`archive_clade_runs.sh`), and its Slurm job name (optional) |
 
 `fetch_taxonomy.sh` downloads the NCBI taxonomy into `$OF_ROOT/taxonomy/`; rerun it now and then.
 
@@ -118,6 +119,19 @@ Anything else stops `make_clade_set.py`, which lists every organism that needs a
 run really completed, packs the per-orthogroup folders, copies the result back, and builds
 `$MOOP_DATA/.clades/<clade>/homologs.sqlite` with `build_clade_homologs.py`
 (format: `docs/CLADE_HOMOLOGS_FORMAT.md` in the MOOP website repository).
+
+## Archive (final location)
+
+When a clade is done (its `homologs.sqlite` is built), copy the run to `OF_ARCHIVE/<clade>/`:
+
+```bash
+bash $OF/submit_archive_clade_runs.sh --all          # or <clade> ...; one Slurm job
+```
+
+Kept: the results folder `homologs.sqlite` was built from (`meta.results`), `diamond/`, `input/`, `homologs.sqlite`,
+the setup files (`members.tsv`, `clade.tsv`, ...), and the sbatch scripts and logs (`provenance/`). Each copy is
+checked (files and bytes; `homologs.sqlite` identical) before its `README.md` is written; a clade with a `README.md`
+is skipped (`FORCE=1` redoes it). The run folder is not changed. A rerun of a clade: archive it again with `FORCE=1`.
 
 ## OrthoFinder 3 notes
 
