@@ -25,7 +25,7 @@ source "$HERE/lib/conf.sh"; find_conf orthofinder.conf "$@"; set -- "${ARGS[@]}"
 # shellcheck disable=SC1090
 source "$CONF"
 [ -n "${OF_ARCHIVE:-}" ] || { echo "ERROR: OF_ARCHIVE not set in $CONF" >&2; exit 1; }
-VERSION=$(git -C "$HERE" describe --always --dirty 2>/dev/null || echo unknown)
+VERSION=$(git -C "$HERE" describe --tags --always --dirty 2>/dev/null || echo unknown)
 
 usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
