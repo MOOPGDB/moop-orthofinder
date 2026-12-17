@@ -5,7 +5,7 @@ title: "moop-orthofinder: OrthoFinder clade runs for MOOP"
 abstract: >-
   Runs OrthoFinder on every MOOP organism in one clade and builds the homolog
   groups behind the gene page's homologs panel, with DIAMOND evidence for
-  each gene pair. Part of MOOP, the Multi-Organism Omics Platform.
+  each gene pair. Part of MOOP (Many Organisms One Platform).
 authors:
   - given-names: "Sofia M. C."
     family-names: Robb
