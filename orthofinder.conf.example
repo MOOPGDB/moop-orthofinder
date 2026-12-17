@@ -2,9 +2,9 @@
 # repository) and edit. Every script takes -c FILE / --conf FILE, else reads ./orthofinder.conf.
 
 # Run folders (<clade>/), taxonomy/ (fetch_taxonomy.sh) and geneset_choices.tsv
-OF_ROOT=/path/to/orthofinder_v2
+OF_ROOT=/path/to/orthofinder_work
 # MOOP's build folder: organisms with organism.sqlite + protein.aa.fa, and where homologs.sqlite goes (.clades/)
-MOOP_DATA=/path/to/build_and_load_db/v2/data
+MOOP_DATA=/path/to/moop/data
 # RosettaStone configs (*_moop.conf): an organism's reference gene set is the one used in clade runs
 RS_CONFS=/path/to/rosettastone
 ORTHOFINDER_MODULE=orthofinder/3.1.2

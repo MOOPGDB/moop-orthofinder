@@ -4,7 +4,7 @@
     build_clade_homologs.py --run <run folder> --out <data>/.clades/<clade>/homologs.sqlite \
         [--taxonomy <NCBI taxdump folder>] [--label "Planarians (Tricladida)"] [--results <Results_ folder>]
 
-<run folder> is a clade run set up by make_clade_set.py (orthofinder_v2): members.tsv (member, MOOP organism,
+<run folder> is a clade run set up by make_clade_set.py (in the OrthoFinder run folder): members.tsv (member, MOOP organism,
 gene set, protein FASTA as MOOP ships it + its md5), clade.tsv (clade, taxon, label; optional) and results/.
 The newest complete results/Results_* is used (complete = Statistics_Overall.tsv written) unless --results.
 
